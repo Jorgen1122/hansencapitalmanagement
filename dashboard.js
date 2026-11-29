@@ -1224,7 +1224,7 @@ const LABOR_CATS = ['Subcontract labor', 'Wages / helpers'];
 const MATERIAL_CATS = ['Materials & supplies'];
 const MILE_RATE = 0.725; // IRS 2026 business standard mileage rate
 let ledJobs = [], ledEntries = [], ledTime = [], ledView = 'jobs', ledEditId = null, jobEditId = null, openJobId = null;
-let ledCustomers = [], jobMoney = [], jobsMode = null, openCustId = null, custEditId = null;
+let ledCustomers = [], jobMoney = [], jobsMode = null, openCustId = null, custEditId = null, jobInvoices = [];
 
 const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const num = (v) => { const n = Number(String(v || '').replace(/[$,\s]/g, '')); return isFinite(n) ? n : NaN; };
@@ -1240,15 +1240,16 @@ function th(row, labels) { labels.forEach(([t, cls]) => { const h = el('th', cls
 
 async function loadLedgers() {
 const cid = currentClient.id;
-const [j, e, t, cu, jm] = await Promise.all([
+const [j, e, t, cu, jm, inv] = await Promise.all([
 supabaseClient.from('jobs').select('*').eq('client_id', cid).order('start_date', { ascending: false }).limit(3000),
 supabaseClient.from('ledger_entries').select('*').eq('client_id', cid).order('entry_date', { ascending: false }).order('created_at', { ascending: false }).limit(3000),
 supabaseClient.from('job_time').select('*').eq('client_id', cid).order('work_date', { ascending: false }).limit(5000),
 supabaseClient.from('client_customers').select('*').eq('client_id', cid).order('name').limit(1000),
 supabaseClient.rpc('client_job_money', { p_client: cid }),
+supabaseClient.from('sales_docs').select('id, number, status, issue_date, due_date, total, amount_paid, amount_refunded, job_id').eq('client_id', cid).eq('kind', 'invoice').not('job_id', 'is', null).neq('status', 'void').limit(3000),
 ]);
 ledJobs = (!j.error && j.data) || []; ledEntries = (!e.error && e.data) || []; ledTime = (!t.error && t.data) || [];
-ledCustomers = (!cu.error && cu.data) || []; jobMoney = (!jm.error && jm.data) || [];
+ledCustomers = (!cu.error && cu.data) || []; jobMoney = (!jm.error && jm.data) || []; jobInvoices = (!inv.error && inv.data) || [];
 if (jobsMode === null) jobsMode = ledCustomers.length ? 'customers' : 'jobs';
 renderLedgers();
 }
@@ -1664,8 +1665,11 @@ function jobRollup(j) {
 const book = jobMoney.filter(m => m.job_id === j.id);
 const pending = ledEntries.filter(r => r.job_id === j.id && r.status !== 'posted');
 const sum = (arr) => arr.reduce((a, x) => a + Number(x.amount), 0);
-const pIn = pending.filter(r => dirOf(r.kind) === 'in'), pOut = pending.filter(r => dirOf(r.kind) === 'out');
+const invs = jobInvoices.filter(x => x.job_id === j.id && x.status !== 'draft');
+const paysInvoice = (r) => invs.length > 0 && r.category === 'Customer payment';
+const pIn = pending.filter(r => dirOf(r.kind) === 'in' && !paysInvoice(r)), pOut = pending.filter(r => dirOf(r.kind) === 'out');
 const rev = sum(book.filter(m => m.direction === 'in')) + sum(pIn);
+const invoiced = invs.reduce((a, x) => a + Number(x.total), 0), owed = invs.reduce((a, x) => a + Math.max(Number(x.total) - Number(x.amount_paid), 0), 0);
 const bOut = book.filter(m => m.direction === 'out');
 const cost = sum(bOut) + sum(pOut);
 const mat = sum(bOut.filter(m => m.bucket === 'materials')) + sum(pOut.filter(r => MATERIAL_CATS.includes(r.category)));
@@ -1677,9 +1681,9 @@ const mileCost = miles * MILE_RATE;
 const profit = rev - cost - mileCost;
 const entries = [
 ...book.map(m => ({ date: m.entry_date, label: m.direction === 'in' ? 'Income' : 'Cost', category: m.account, memo: m.memo, amount: Number(m.amount), dir: m.direction, status: 'posted' })),
-...pending.map(r => ({ date: r.entry_date, label: LED_KINDS[r.kind].title, category: r.category, memo: r.memo, amount: Number(r.amount), dir: dirOf(r.kind), status: r.status })),
+...pending.map(r => ({ date: r.entry_date, label: LED_KINDS[r.kind].title + (paysInvoice(r) ? ' · pays invoice' : ''), category: r.category, memo: r.memo, amount: Number(r.amount), dir: dirOf(r.kind), status: r.status })),
 ].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-return { rev, cost, mat, lab, other: cost - mat - lab, hours, miles, mileCost, profit, margin: rev ? profit / rev : null, perHour: hours ? profit / hours : null, entries, time };
+return { rev, cost, mat, lab, other: cost - mat - lab, hours, miles, mileCost, profit, margin: rev ? profit / rev : null, perHour: hours ? profit / hours : null, entries, time, invs, invoiced, owed };
 }
 
 // ---------- job costing: customers (recurring) and all jobs ----------
@@ -1913,7 +1917,7 @@ if (!j) { box.hidden = true; return; }
 const r = jobRollup(j);
 document.getElementById('jd-title').textContent = j.name + (j.customer ? ` · ${j.customer}` : '');
 statCards('jd-stats', [
-['Revenue', money(r.rev, { cents: true }), j.quoted_amount != null ? `Quoted ${money(j.quoted_amount, { cents: true })}` : ''],
+['Revenue', money(r.rev, { cents: true }), r.invs.length ? `Invoiced ${money(r.invoiced, { cents: true })} · ${r.owed > 0 ? money(r.owed, { cents: true }) + ' still owed' : 'all paid'}` : (j.quoted_amount != null ? `Quoted ${money(j.quoted_amount, { cents: true })}` : '')],
 ['Costs', money(r.cost + r.mileCost, { cents: true }), `incl. ${money(r.mileCost)} mileage`],
 ['Profit', money(r.profit, { cents: true }), r.margin == null ? '' : `${pctTxt(r.margin)} margin`],
 ['Hours · miles', `${r.hours.toFixed(1)} h · ${r.miles.toFixed(0)} mi`, r.perHour == null ? '' : `${money(r.perHour, { cents: true })} profit per hour`],
@@ -1953,6 +1957,21 @@ tb.appendChild(tr);
 });
 mt.append(h, tb);
 } else { const tb = el('tbody'); const tr = el('tr'); const td = el('td', 'empty-note', 'Nothing tagged yet. Pick this job when you add a cash or check entry.'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); mt.appendChild(tb); }
+const ib = document.getElementById('jd-inv-box'), it = document.getElementById('jd-inv'); it.textContent = '';
+ib.hidden = !r.invs.length;
+if (r.invs.length) {
+const h = el('thead'), hr = el('tr'); th(hr, [['Invoice'], ['Date'], ['Total', 'r'], ['Paid', 'r'], ['Still owed', 'r'], ['Status']]); h.appendChild(hr);
+const tb = el('tbody');
+r.invs.slice().sort((a, b) => String(b.issue_date).localeCompare(String(a.issue_date))).forEach(x => {
+const tr = el('tr'); const owe = Math.max(Number(x.total) - Number(x.amount_paid), 0);
+tr.append(el('td', null, x.number), el('td', null, ledDate(x.issue_date)), el('td', 'r', money(x.total, { cents: true })), el('td', 'r', money(x.amount_paid, { cents: true })), el('td', 'r' + (owe > 0 ? ' neg' : ''), money(owe, { cents: true })));
+const refunded = Number(x.amount_refunded || 0);
+const label = refunded > 0 && x.status === 'paid' ? 'Refunded' : x.status === 'paid' ? 'Paid' : x.status === 'partial' ? 'Partly paid' : 'Unpaid';
+const st = el('td'); st.appendChild(el('span', 'badge ' + (label === 'Paid' ? 'paid' : label === 'Unpaid' ? 'open' : 'muted'), label)); tr.appendChild(st);
+tb.appendChild(tr);
+});
+it.append(h, tb);
+}
 box.hidden = false;
 }
 
@@ -2019,6 +2038,13 @@ finally { setBusy(btn, false, label); }
 });
 
 // time & miles form
+// Optional: start an invoice for this job in Sales (customer, job, and the quoted or usual price filled in)
+document.getElementById('jd-invoice-btn').addEventListener('click', () => {
+const j = ledJobs.find(x => x.id === openJobId); if (!j) return;
+const c = ledCustomers.find(x => x.id === j.customer_id);
+const price = j.quoted_amount != null ? Number(j.quoted_amount) : (c && c.default_price != null ? Number(c.default_price) : null);
+if (window.salesInvoiceForJob) window.salesInvoiceForJob({ job_id: j.id, customer_id: j.customer_id || '', description: j.name, price, service_date: j.start_date || '' });
+});
 document.getElementById('jd-time-btn').addEventListener('click', () => {
 ['tf-worker', 'tf-hours', 'tf-to', 'tf-back', 'tf-notes'].forEach(id => { document.getElementById(id).value = ''; });
 document.getElementById('tf-date').value = todayISO();

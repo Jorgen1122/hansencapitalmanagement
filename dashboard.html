@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#071428">
 <meta name="robots" content="noindex, nofollow">
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css?v=20261127b">
+<link rel="stylesheet" href="site.css?v=20261129a">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -394,7 +394,7 @@ Not enough history yet to chart a trend — this fills in as more months close.
 <p class="empty-note panel-empty" id="job-empty" hidden>No jobs yet. Add your first job, then tag your cash and check entries to it.</p>
 
 <div id="job-detail" class="job-detail" hidden>
-<div class="panel-bar"><h3 class="job-detail-title" id="jd-title">Job</h3><div class="led-actions"><button class="btn btn-sm" type="button" id="jd-time-btn">+ Log time &amp; miles</button><button class="btn-plain" type="button" id="jd-edit">Edit job</button><button class="btn-plain danger" type="button" id="jd-delete">Delete job</button><button class="btn-plain" type="button" id="jd-close">Close</button></div></div>
+<div class="panel-bar"><h3 class="job-detail-title" id="jd-title">Job</h3><div class="led-actions"><button class="btn btn-sm" type="button" id="jd-time-btn">+ Log time &amp; miles</button><button class="btn-plain" type="button" id="jd-invoice-btn">Invoice this job</button><button class="btn-plain" type="button" id="jd-edit">Edit job</button><button class="btn-plain danger" type="button" id="jd-delete">Delete job</button><button class="btn-plain" type="button" id="jd-close">Close</button></div></div>
 <form id="time-form" class="led-form" novalidate hidden>
 <div class="led-grid">
 <label>Date<input type="date" id="tf-date" required></label>
@@ -412,6 +412,7 @@ Not enough history yet to chart a trend — this fills in as more months close.
 <div><p class="rail-label jd-label">Time &amp; miles</p><div class="table-scroll"><table class="fin-table led-table" id="jd-time"></table></div></div>
 <div><p class="rail-label jd-label">Money tagged to this job</p><div class="table-scroll"><table class="fin-table led-table" id="jd-money"></table></div></div>
 </div>
+<div class="jd-invoices" id="jd-inv-box" hidden><p class="rail-label jd-label">Invoices for this job</p><div class="table-scroll"><table class="fin-table led-table" id="jd-inv"></table></div></div>
 </div>
 </div>
 <p class="panel-note">Revenue and costs come from your books (what we have posted, imported or matched from the bank feed) plus Cash and Check entries you have tagged to a job that we haven't posted yet. Mileage is valued at the 2026 IRS rate of 72.5&cent; a mile for reference.</p>
@@ -656,7 +657,7 @@ Not enough history yet to chart a trend — this fills in as more months close.
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous"></script>
 <script src="supabase-config.js"></script>
 <script src="portal-auth.js"></script>
-<script src="dashboard.js?v=20261127b"></script>
-<script src="sales.js?v=20261127b"></script>
+<script src="dashboard.js?v=20261129a"></script>
+<script src="sales.js?v=20261129a"></script>
 </body>
 </html>

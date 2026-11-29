@@ -60,7 +60,7 @@ function twice(b, label, fn) {
 async function run(fn, done) {
   if (S.busy) return false;
   S.busy = true; msg('');
-  try { await fn(); await load(); if (done) msg(done, true); return true; } catch (e) { msg(errText(e)); return false; } finally { S.busy = false; }
+  try { await fn(); await load(); if (done) msg(done, true); if (typeof loadLedgers === 'function') loadLedgers().catch(() => {}); return true; } catch (e) { msg(errText(e)); return false; } finally { S.busy = false; }
 }
 
 // ---------- data ----------
@@ -693,5 +693,17 @@ async function afterStripe() {
     msg(r.status === 'enabled' ? 'Stripe is connected. Your customers can now pay invoices online.' : 'Thanks. Stripe is reviewing your details, or still needs a few items. Check back here shortly.', r.status === 'enabled'); }
   catch (e) { msg(errText(e)); }
 }
+// From Job Costing → a job → "Invoice this job": a new invoice with the customer, job and price filled in.
+window.salesInvoiceForJob = (x) => {
+  if (!S.data) return;
+  if (x.job_id && !S.data.jobs.some((j) => j.id === x.job_id)) S.data.jobs.unshift({ id: x.job_id, name: x.description || 'Job', customer_id: x.customer_id || null, start_date: x.service_date || null });
+  const f = docDraft('invoice');
+  f.customer_id = x.customer_id || ''; f.job_id = x.job_id || '';
+  if (x.customer_id) { const c = S.data.customers.find((k) => k.id === x.customer_id); if (c && c.terms) { f.terms = c.terms; f.due_date = addDays(f.issue_date, termsDays(c.terms)); } }
+  Object.assign(f.lines[0], { description: x.description || '', service_date: x.service_date || '', rate: x.price != null ? String(x.price) : '', job_id: x.job_id || null });
+  S.view = 'invoices'; S.open = null; S.form = f; msg('');
+  if (location.hash !== '#sales') location.hash = '#sales';
+  render(); setTimeout(() => window.scrollTo({ top: $('sl-body').offsetTop - 90, behavior: 'smooth' }), 50);
+};
 window.loadSales = () => load().then(afterStripe).catch((e) => { const b = $('sl-body'); b.textContent = ''; b.appendChild(empty('Sales couldn’t load: ' + errText(e))); });
 })();
