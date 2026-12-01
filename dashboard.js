@@ -1666,7 +1666,8 @@ const book = jobMoney.filter(m => m.job_id === j.id);
 const pending = ledEntries.filter(r => r.job_id === j.id && r.status !== 'posted');
 const sum = (arr) => arr.reduce((a, x) => a + Number(x.amount), 0);
 const invs = jobInvoices.filter(x => x.job_id === j.id && x.status !== 'draft');
-const paysInvoice = (r) => invs.length > 0 && r.category === 'Customer payment';
+// money in on a job that has invoices pays them (until HCM links it in review); owner money, loans and refunds don't
+const paysInvoice = (r) => invs.length > 0 && dirOf(r.kind) === 'in' && !['Owner contribution', 'Loan', 'Refund'].includes(r.category);
 const pIn = pending.filter(r => dirOf(r.kind) === 'in' && !paysInvoice(r)), pOut = pending.filter(r => dirOf(r.kind) === 'out');
 const rev = sum(book.filter(m => m.direction === 'in')) + sum(pIn);
 const invoiced = invs.reduce((a, x) => a + Number(x.total), 0), owed = invs.reduce((a, x) => a + Math.max(Number(x.total) - Number(x.amount_paid), 0), 0);
