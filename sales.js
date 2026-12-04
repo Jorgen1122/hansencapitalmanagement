@@ -355,6 +355,7 @@ function docView(d) {
   if (inv) add('Terms · due', `${TERMS_LABEL[d.terms] || d.terms} · ${day(d.due_date)}`, overdue(d) ? 'neg' : '');
   if (d.job_id) add('Job', (S.data.jobs.find((j) => j.id === d.job_id) || {}).name || '—');
   if (d.sent_at) add('Sent', day(d.sent_at.slice(0, 10)) + (d.viewed_at ? ` · customer viewed ${day(d.viewed_at.slice(0, 10))}` : ''));
+  if (d.responded_at) add(d.status === 'declined' ? 'Customer declined' : 'Customer accepted', day(d.responded_at.slice(0, 10)) + (d.response_name ? ` · ${d.response_name}` : '') + (d.response_note ? ` · “${d.response_note}”` : ''));
   panel.append(meta, linesBox);
   loadLines(d.id).then((ls) => {
     lines = ls; linesBox.textContent = '';

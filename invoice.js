@@ -53,9 +53,7 @@ function render(d) {
     else if (!paid && Number(d.pending) > 0) sheet.appendChild(el('p', 'note no-print', 'A bank payment for this invoice is processing.'));
     else if (!paid && !d.can_pay) sheet.appendChild(el('p', 'note no-print', 'To pay, use the payment details below or contact the business.'));
   } else {
-    const actions = el('div', 'actions no-print'); actions.style.margin = '20px 0';
-    const pr = el('button', 'btn', 'Print or save PDF'); pr.type = 'button'; pr.addEventListener('click', () => window.print());
-    actions.appendChild(pr); sheet.appendChild(actions);
+    sheet.appendChild(estimateBox(d));
   }
 
   const to = el('div', 'to'); const c = d.customer || {};
@@ -81,6 +79,73 @@ function render(d) {
   if (inv && d.status === 'paid') { const s = el('p'); s.appendChild(el('span', 'stamp', 'Paid')); sheet.appendChild(s); }
   if (d.message) sheet.appendChild(el('div', 'msg', d.message));
   sheet.appendChild(el('div', 'foot', (d.footer ? d.footer + '\n' : '') + 'Thank you for your business.'));
+}
+
+// Estimate: accept (typed name = e-acceptance) or decline, once. Already answered: show the answer.
+function estimateBox(d) {
+  const box = el('div', 'due-box est-box' + (d.status === 'accepted' ? ' paid' : ''));
+  const left = el('div');
+  const total = el('div', 'amt', usd(d.total));
+  if (d.status === 'accepted' || d.status === 'declined' || d.status === 'converted') {
+    const when = d.responded_at ? new Date(d.responded_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+    const word = d.status === 'declined' ? 'Declined' : 'Accepted';
+    left.append(el('div', 'label', word), total);
+    if (d.response_name || when) left.appendChild(el('p', 'note', `${word}${d.response_name ? ' by ' + d.response_name : ''}${when ? ' on ' + when : ''}.`));
+    if (d.response_note) left.appendChild(el('p', 'note', '“' + d.response_note + '”'));
+  } else {
+    left.append(el('div', 'label', 'Estimate total'), total);
+    if (d.status === 'expired') left.appendChild(el('p', 'note', 'This estimate has expired. Contact the business for an updated one.'));
+  }
+  const actions = el('div', 'actions no-print');
+  const pr = el('button', 'btn', 'Print or save PDF'); pr.type = 'button'; pr.addEventListener('click', () => window.print());
+  box.append(left, actions);
+  const wrap = el('div');
+  wrap.appendChild(box);
+  if (d.can_respond) {
+    const yes = el('button', 'btn primary', 'Accept estimate'); yes.type = 'button';
+    const no = el('button', 'btn', 'Decline'); no.type = 'button';
+    actions.append(yes, no, pr);
+    const form = el('form', 'est-form no-print'); form.hidden = true; form.noValidate = true;
+    const title = el('p', 'est-title', '');
+    const nameLbl = el('label', '', 'Your full name'); const name = el('input'); name.type = 'text'; name.maxLength = 120; name.autocomplete = 'name'; nameLbl.appendChild(name);
+    const noteLbl = el('label', '', 'Note to the business (optional)'); const note = el('textarea'); note.maxLength = 1000; note.rows = 3; noteLbl.appendChild(note);
+    const legal = el('p', 'note', '');
+    const err = el('p', 'est-err', ''); err.setAttribute('role', 'alert');
+    const go = el('button', 'btn primary', ''); go.type = 'submit';
+    const back = el('button', 'btn', 'Cancel'); back.type = 'button';
+    const row = el('div', 'actions'); row.append(go, back);
+    form.append(title, nameLbl, noteLbl, legal, row, err);
+    let accept = true;
+    const open = (a) => {
+      accept = a; form.hidden = false; err.textContent = '';
+      title.textContent = a ? `Accept estimate ${d.number} for ${usd(d.total)}` : `Decline estimate ${d.number}`;
+      nameLbl.firstChild.textContent = a ? 'Your full name' : 'Your name (optional)';
+      noteLbl.firstChild.textContent = a ? 'Note to the business (optional)' : 'Reason (optional)';
+      legal.textContent = a ? `By typing your name and clicking Accept, you agree to the work and prices in this estimate from ${d.business}. This is not a payment; you'll get an invoice for the work.` : '';
+      go.textContent = a ? 'Accept' : 'Decline estimate';
+      (a ? name : note).focus();
+    };
+    yes.addEventListener('click', () => open(true));
+    no.addEventListener('click', () => open(false));
+    back.addEventListener('click', () => { form.hidden = true; });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault(); err.textContent = '';
+      if (accept && name.value.trim().length < 2) { err.textContent = 'Type your full name to accept.'; name.focus(); return; }
+      go.disabled = true; go.textContent = accept ? 'Accepting…' : 'Declining…';
+      client.rpc('sales_public_estimate_respond', { p_token: token, p_accept: accept, p_name: name.value.trim() || null, p_note: note.value.trim() || null })
+        .then(({ data, error }) => {
+          if (error || !data) { err.textContent = (error && error.message) || 'That didn’t go through. Try again in a minute.'; go.disabled = false; go.textContent = accept ? 'Accept' : 'Decline estimate'; return; }
+          render(data);
+          const n = el('p', 'thanks no-print', accept ? `Thank you! ${d.business} has been told you accepted.` : `Thanks for letting ${d.business} know.`);
+          const top = sheet.querySelector('.top'); if (top) top.after(n); else sheet.prepend(n);
+        })
+        .catch(() => { err.textContent = 'That didn’t go through. Check your connection and try again.'; go.disabled = false; go.textContent = accept ? 'Accept' : 'Decline estimate'; });
+    });
+    wrap.appendChild(form);
+  } else {
+    actions.appendChild(pr);
+  }
+  return wrap;
 }
 
 // Online payment: Stripe Checkout on the business's own Stripe account (sales-pay edge function).
