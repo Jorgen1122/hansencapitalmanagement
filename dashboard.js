@@ -1224,7 +1224,7 @@ const LABOR_CATS = ['Subcontract labor', 'Wages / helpers'];
 const MATERIAL_CATS = ['Materials & supplies'];
 const MILE_RATE = 0.725; // IRS 2026 business standard mileage rate
 let ledJobs = [], ledEntries = [], ledTime = [], ledView = 'jobs', ledEditId = null, jobEditId = null, openJobId = null;
-let ledCustomers = [], jobMoney = [], jobsMode = null, openCustId = null, custEditId = null, jobInvoices = [];
+let ledCustomers = [], jobMoney = [], jobsMode = null, openCustId = null, custEditId = null, jobInvoices = [], openDocs = [];
 
 const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const num = (v) => { const n = Number(String(v || '').replace(/[$,\s]/g, '')); return isFinite(n) ? n : NaN; };
@@ -1240,16 +1240,19 @@ function th(row, labels) { labels.forEach(([t, cls]) => { const h = el('th', cls
 
 async function loadLedgers() {
 const cid = currentClient.id;
-const [j, e, t, cu, jm, inv] = await Promise.all([
+const [j, e, t, cu, jm, inv, od] = await Promise.all([
 supabaseClient.from('jobs').select('*').eq('client_id', cid).order('start_date', { ascending: false }).limit(3000),
 supabaseClient.from('ledger_entries').select('*').eq('client_id', cid).order('entry_date', { ascending: false }).order('created_at', { ascending: false }).limit(3000),
 supabaseClient.from('job_time').select('*').eq('client_id', cid).order('work_date', { ascending: false }).limit(5000),
 supabaseClient.from('client_customers').select('*').eq('client_id', cid).order('name').limit(1000),
 supabaseClient.rpc('client_job_money', { p_client: cid }),
 supabaseClient.from('sales_docs').select('id, number, status, issue_date, due_date, total, amount_paid, amount_refunded, job_id').eq('client_id', cid).eq('kind', 'invoice').not('job_id', 'is', null).neq('status', 'void').limit(3000),
+// open invoices and live estimates a payment could be for (Cash In / Checks In → "For invoice or estimate")
+supabaseClient.from('sales_docs').select('id, number, kind, status, total, amount_paid, job_id, customer_id, issue_date').eq('client_id', cid)
+.or('and(kind.eq.invoice,status.in.(open,partial)),and(kind.eq.estimate,status.in.(draft,sent,accepted))').order('issue_date', { ascending: false }).limit(1000),
 ]);
 ledJobs = (!j.error && j.data) || []; ledEntries = (!e.error && e.data) || []; ledTime = (!t.error && t.data) || [];
-ledCustomers = (!cu.error && cu.data) || []; jobMoney = (!jm.error && jm.data) || []; jobInvoices = (!inv.error && inv.data) || [];
+ledCustomers = (!cu.error && cu.data) || []; jobMoney = (!jm.error && jm.data) || []; jobInvoices = (!inv.error && inv.data) || []; openDocs = (!od.error && od.data) || [];
 if (jobsMode === null) jobsMode = ledCustomers.length ? 'customers' : 'jobs';
 renderLedgers();
 }
@@ -1325,6 +1328,7 @@ document.getElementById('lf-party-label').textContent = meta.party;
 document.getElementById('lf-check-row').hidden = !meta.check;
 fillSelect(document.getElementById('lf-category'), (meta.dir === 'in' ? CATS_IN : CATS_OUT).map(c => [c, c]), row ? row.category : '', 'Choose…');
 fillSelect(document.getElementById('lf-job'), ledJobs.filter(j => j.status !== 'cancelled' || (row && row.job_id === j.id)).map(j => [j.id, j.name]), row ? row.job_id : '', 'No job');
+ledFormDir = meta.dir; fillDocSelect(row ? row.sales_doc_id : '');
 document.getElementById('lf-date').value = row ? row.entry_date : todayISO();
 document.getElementById('lf-amount').value = row ? Number(row.amount).toFixed(2) : '';
 document.getElementById('lf-party').value = row ? (row.party || '') : '';
@@ -1340,6 +1344,30 @@ setAlert('lf-msg', '');
 document.getElementById('led-form').hidden = false;
 document.getElementById('lf-amount').focus();
 }
+// Optional: which open invoice (or estimate, for a deposit) this money is for. The job's documents come first.
+let ledFormDir = 'in';
+function fillDocSelect(keep) {
+const row = document.getElementById('lf-doc-row'), sel = document.getElementById('lf-doc');
+const job = document.getElementById('lf-job').value;
+const docs = openDocs.slice();
+if (keep && !docs.some(d => d.id === keep)) { const k = jobInvoices.find(d => d.id === keep); if (k) docs.push(Object.assign({ kind: 'invoice' }, k)); }
+row.hidden = ledFormDir !== 'in' || !docs.length;
+if (row.hidden) { sel.textContent = ''; return; }
+const cust = (id) => (ledCustomers.find(c => c.id === id) || {}).name || '';
+const label = (d) => d.kind === 'invoice'
+? `${d.number} · ${cust(d.customer_id)} · ${money(Math.max(Number(d.total) - Number(d.amount_paid), 0), { cents: true })} due`
+: `${d.number} (estimate) · ${cust(d.customer_id)} · deposit on ${money(d.total, { cents: true })}`;
+const mine = docs.filter(d => job && d.job_id === job), rest = docs.filter(d => !(job && d.job_id === job));
+fillSelect(sel, [...mine, ...rest].map(d => [d.id, (mine.includes(d) ? '★ ' : '') + label(d)]), keep || '', 'Not for a specific invoice');
+}
+document.getElementById('lf-job').addEventListener('change', () => fillDocSelect(document.getElementById('lf-doc').value));
+document.getElementById('lf-doc').addEventListener('change', () => {
+const d = openDocs.find(x => x.id === document.getElementById('lf-doc').value); if (!d) return;
+const jobSel = document.getElementById('lf-job'), cat = document.getElementById('lf-category'), party = document.getElementById('lf-party');
+if (d.job_id && !jobSel.value) { jobSel.value = d.job_id; fillDocSelect(d.id); }
+if (!cat.value) cat.value = d.kind === 'estimate' ? 'Deposit / retainer' : 'Customer payment';
+if (!party.value) { const c = ledCustomers.find(x => x.id === d.customer_id); if (c) party.value = c.name; }
+});
 function closeLedForm() { ledEditId = null; const f = document.getElementById('led-form'); if (f) f.hidden = true; }
 document.getElementById('led-new-btn').addEventListener('click', () => openLedForm(ledView, null));
 document.getElementById('lf-cancel').addEventListener('click', closeLedForm);
@@ -1476,6 +1504,7 @@ party: document.getElementById('lf-party').value.trim() || null,
 check_number: meta.check ? (document.getElementById('lf-check').value.trim() || null) : null,
 category: document.getElementById('lf-category').value || null,
 job_id: document.getElementById('lf-job').value || null,
+sales_doc_id: meta.dir === 'in' ? (document.getElementById('lf-doc').value || null) : null,
 memo: document.getElementById('lf-memo').value.trim() || null,
 status: 'submitted',
 };
@@ -1661,13 +1690,14 @@ setAlert('ppl-msg', (err && err.message && !/^[A-Z_]+$/.test(err.message)) ? err
 // ---------- job costing ----------
 // Money for a job: what is in the books (posted, imported or from the bank feed, via client_job_money) plus the
 // client's own cash and check entries that aren't posted yet. A posted entry is counted once, from the books.
+const docNum = (id) => id ? ((openDocs.find(d => d.id === id) || jobInvoices.find(d => d.id === id) || {}).number || '') : '';
 function jobRollup(j) {
 const book = jobMoney.filter(m => m.job_id === j.id);
 const pending = ledEntries.filter(r => r.job_id === j.id && r.status !== 'posted');
 const sum = (arr) => arr.reduce((a, x) => a + Number(x.amount), 0);
 const invs = jobInvoices.filter(x => x.job_id === j.id && x.status !== 'draft');
 // money in on a job that has invoices pays them (until HCM links it in review); owner money, loans and refunds don't
-const paysInvoice = (r) => invs.length > 0 && dirOf(r.kind) === 'in' && !['Owner contribution', 'Loan', 'Refund'].includes(r.category);
+const paysInvoice = (r) => dirOf(r.kind) === 'in' && (!!r.sales_doc_id || (invs.length > 0 && !['Owner contribution', 'Loan', 'Refund'].includes(r.category)));
 const pIn = pending.filter(r => dirOf(r.kind) === 'in' && !paysInvoice(r)), pOut = pending.filter(r => dirOf(r.kind) === 'out');
 const rev = sum(book.filter(m => m.direction === 'in')) + sum(pIn);
 const invoiced = invs.reduce((a, x) => a + Number(x.total), 0), owed = invs.reduce((a, x) => a + Math.max(Number(x.total) - Number(x.amount_paid), 0), 0);
@@ -1682,7 +1712,7 @@ const mileCost = miles * MILE_RATE;
 const profit = rev - cost - mileCost;
 const entries = [
 ...book.map(m => ({ date: m.entry_date, label: m.direction === 'in' ? 'Income' : 'Cost', category: m.account, memo: m.memo, amount: Number(m.amount), dir: m.direction, status: 'posted' })),
-...pending.map(r => ({ date: r.entry_date, label: LED_KINDS[r.kind].title + (paysInvoice(r) ? ' · pays invoice' : ''), category: r.category, memo: r.memo, amount: Number(r.amount), dir: dirOf(r.kind), status: r.status })),
+...pending.map(r => ({ date: r.entry_date, label: LED_KINDS[r.kind].title + (paysInvoice(r) ? (docNum(r.sales_doc_id) ? ' · for ' + docNum(r.sales_doc_id) : ' · pays invoice') : ''), category: r.category, memo: r.memo, amount: Number(r.amount), dir: dirOf(r.kind), status: r.status })),
 ].sort((a, b) => String(b.date).localeCompare(String(a.date)));
 return { rev, cost, mat, lab, other: cost - mat - lab, hours, miles, mileCost, profit, margin: rev ? profit / rev : null, perHour: hours ? profit / hours : null, entries, time, invs, invoiced, owed };
 }
