@@ -327,7 +327,7 @@ function docView(d) {
   const linesBox = el('div'); linesBox.appendChild(empty('Loading…'));
   let lines = null;
   if (!STAFF_VIEW) {
-    if (d.status === 'draft') acts.appendChild(btn(inv ? 'Finalize' : 'Mark sent', 'btn btn-sm', () => run(async () => must(await supabaseClient.rpc('sales_doc_finalize', { p_doc: d.id })), inv ? `${d.number} is final and on your books.` : `${d.number} marked sent.`), inv ? 'Locks in the number and adds it to your books' : ''));
+    if (d.status === 'draft') acts.appendChild(btn(inv ? 'Finalize' : 'Mark as sent (no email)', inv ? 'btn btn-sm' : 'led-btn', () => run(async () => must(await supabaseClient.rpc('sales_doc_finalize', { p_doc: d.id })), inv ? `${d.number} is final and on your books.` : `${d.number} marked as sent. No email went out.`), inv ? 'Locks in the number and adds it to your books (no email)' : 'For an estimate you gave the customer yourself. No email goes out.'));
     if (inv && ['open', 'partial'].includes(d.status)) acts.appendChild(btn('Record payment', 'btn btn-sm', () => { S.form = paymentDraft(d.customer_id, d); S.open = null; render(); }));
     if (!inv && ['draft', 'sent', 'accepted', 'expired'].includes(d.status)) acts.appendChild(btn('Turn into invoice', 'btn btn-sm', () => run(async () => { S.open = must(await supabaseClient.rpc('sales_estimate_to_invoice', { p_doc: d.id })); S.view = 'invoices'; }, 'Draft invoice created from the estimate.')));
     if (!['void', 'converted', 'paid'].includes(d.status)) acts.appendChild(btn('Edit', 'led-btn', async () => { const ls = lines || await loadLines(d.id); S.form = docDraft(d.kind, d, ls); S.open = null; render(); }));
@@ -345,10 +345,11 @@ function docView(d) {
         try { await navigator.clipboard.writeText(url); msg('Customer link copied. Paste it in a text or email. (It replaces any link sent before.)', true); } catch { msg('Customer link: ' + url, true); } }
       catch (e) { msg(errText(e)); }
     }, 'A page your customer opens without logging in'));
-    acts.appendChild(btn('Mark sent', 'led-btn', () => run(async () => must(await supabaseClient.rpc('sales_doc_mark_sent', { p_doc: d.id })), 'Marked as sent.')));
+    acts.appendChild(btn('Mark as sent (no email)', 'led-btn', () => run(async () => must(await supabaseClient.rpc('sales_doc_mark_sent', { p_doc: d.id })), 'Marked as sent. No email went out.'), 'Records that you gave it to the customer yourself. No email goes out.'));
   }
-  acts.appendChild(btn('Close', 'led-btn', () => { S.open = null; render(); }));
+  acts.appendChild(btn('Close', 'led-btn', () => { S.open = null; S.mailOnOpen = false; render(); }));
   head.append(h, acts); panel.appendChild(head);
+  if (S.mailOnOpen && !STAFF_VIEW && !['void', 'converted'].includes(d.status)) { S.mailOnOpen = false; setTimeout(() => { if (!panel.querySelector('.sl-mail')) panel.insertBefore(mailForm(d), panel.children[1]); }, 0); }
   const meta = el('dl', 'sl-meta');
   const add = (k, v, cls) => { meta.append(el('dt', '', k), el('dd', cls || '', v)); };
   add('Customer', custName(d.customer_id)); add('Date', day(d.issue_date));
@@ -512,7 +513,7 @@ function docForm(f) {
   form.appendChild(g);
   const err = el('div', 'form-alert');
   const a = el('div', 'led-actions');
-  const submit = async (finalize) => {
+  const submit = async (finalize, email) => {
     err.textContent = ''; err.className = 'form-alert';
     const ls = payloadLines(f.lines);
     if (!f.customer_id) { err.textContent = 'Pick a customer.'; err.className = 'form-alert error'; return; }
@@ -523,11 +524,14 @@ function docForm(f) {
     const ok = await run(async () => {
       const id = must(await supabaseClient.rpc('sales_doc_save', { p }));
       if (finalize) must(await supabaseClient.rpc('sales_doc_finalize', { p_doc: id }));
-      S.form = null; S.open = id; S.view = inv ? 'invoices' : 'estimates';
-    }, finalize ? (inv ? 'Invoice saved and added to your books.' : 'Estimate saved and marked sent.') : 'Saved.');
+      S.form = null; S.open = id; S.view = inv ? 'invoices' : 'estimates'; S.mailOnOpen = !!email;
+    }, email ? 'Saved. Check the email below and click Send email.' : finalize ? 'Invoice saved and added to your books.' : 'Saved.');
     if (!ok) { err.textContent = $('sl-msg').textContent; err.className = 'form-alert error'; }
   };
-  if (f.status === 'draft') { const fin = btn(inv ? 'Save and finalize' : 'Save and mark sent', 'btn btn-sm', () => submit(true)); a.appendChild(fin); }
+  if (f.status === 'draft') {
+    a.appendChild(btn('Save and email', 'btn btn-sm', () => submit(false, true), 'Saves it and opens the email to your customer'));
+    if (inv) a.appendChild(btn('Save and finalize', 'btn-plain btn-sm-plain', () => submit(true), 'Adds it to your books without emailing it'));
+  }
   const sv = el('button', f.status === 'draft' ? 'btn-plain btn-sm-plain' : 'btn btn-sm', f.status === 'draft' ? 'Save draft' : 'Save'); sv.type = 'submit'; a.appendChild(sv);
   a.appendChild(btn('Cancel', 'btn-plain btn-sm-plain', () => { S.form = null; render(); }));
   if (inv && f.status === 'draft') a.appendChild(el('span', 'led-sub', 'A draft stays off your books until you finalize it.'));
