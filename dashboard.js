@@ -1224,7 +1224,7 @@ const LABOR_CATS = ['Subcontract labor', 'Wages / helpers'];
 const MATERIAL_CATS = ['Materials & supplies'];
 const MILE_RATE = 0.725; // IRS 2026 business standard mileage rate
 let ledJobs = [], ledEntries = [], ledTime = [], ledView = 'jobs', ledEditId = null, jobEditId = null, openJobId = null;
-let ledCustomers = [], jobMoney = [], jobsMode = null, openCustId = null, custEditId = null, jobInvoices = [], openDocs = [];
+let ledCustomers = [], jobMoney = [], jobsMode = null, openCustId = null, custEditId = null, jobInvoices = [], openDocs = [], salesCash = [];
 
 const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const num = (v) => { const n = Number(String(v || '').replace(/[$,\s]/g, '')); return isFinite(n) ? n : NaN; };
@@ -1240,7 +1240,7 @@ function th(row, labels) { labels.forEach(([t, cls]) => { const h = el('th', cls
 
 async function loadLedgers() {
 const cid = currentClient.id;
-const [j, e, t, cu, jm, inv, od] = await Promise.all([
+const [j, e, t, cu, jm, inv, od, sp] = await Promise.all([
 supabaseClient.from('jobs').select('*').eq('client_id', cid).order('start_date', { ascending: false }).limit(3000),
 supabaseClient.from('ledger_entries').select('*').eq('client_id', cid).order('entry_date', { ascending: false }).order('created_at', { ascending: false }).limit(3000),
 supabaseClient.from('job_time').select('*').eq('client_id', cid).order('work_date', { ascending: false }).limit(5000),
@@ -1250,9 +1250,20 @@ supabaseClient.from('sales_docs').select('id, number, status, issue_date, due_da
 // open invoices and live estimates a payment could be for (Cash In / Checks In → "For invoice or estimate")
 supabaseClient.from('sales_docs').select('id, number, kind, status, total, amount_paid, job_id, customer_id, issue_date').eq('client_id', cid)
 .or('and(kind.eq.invoice,status.in.(open,partial)),and(kind.eq.estimate,status.in.(draft,sent,accepted))').order('issue_date', { ascending: false }).limit(1000),
+// cash and checks recorded in Sales: shown read-only in Cash In / Checks In so nothing gets entered twice
+supabaseClient.from('sales_payments').select('id, payment_date, amount, amount_refunded, method, reference, customer_id, sales_payment_apps(doc_id, sales_docs(number, job_id))').eq('client_id', cid).in('method', ['cash', 'check']).order('payment_date', { ascending: false }).limit(2000),
 ]);
 ledJobs = (!j.error && j.data) || []; ledEntries = (!e.error && e.data) || []; ledTime = (!t.error && t.data) || [];
 ledCustomers = (!cu.error && cu.data) || []; jobMoney = (!jm.error && jm.data) || []; jobInvoices = (!inv.error && inv.data) || []; openDocs = (!od.error && od.data) || [];
+{ const linked = new Set(ledEntries.map(x => x.sales_payment_id).filter(Boolean));
+  salesCash = ((!sp.error && sp.data) || []).filter(p => !linked.has(p.id)).map(p => {
+    const apps = p.sales_payment_apps || [];
+    return { id: 'sp-' + p.id, from_sales: true, kind: p.method === 'check' ? 'check_in' : 'cash_in', entry_date: p.payment_date, amount: Number(p.amount),
+      party: (ledCustomers.find(c => c.id === p.customer_id) || {}).name || null, check_number: p.reference || null, category: 'Customer payment',
+      job_id: (apps.find(a => a.sales_docs && a.sales_docs.job_id) || { sales_docs: {} }).sales_docs.job_id || null,
+      memo: 'From Sales · ' + (apps.map(a => a.sales_docs && a.sales_docs.number).filter(Boolean).join(', ') || 'payment') + (Number(p.amount_refunded) ? ` · ${money(p.amount_refunded, { cents: true })} refunded` : ''),
+      status: 'in_sales' };
+  }); }
 if (jobsMode === null) jobsMode = ledCustomers.length ? 'customers' : 'jobs';
 renderLedgers();
 }
@@ -1271,7 +1282,7 @@ ledView = b.dataset.led; closeLedForm(); renderLedgers();
 function renderLedger(kind) {
 const meta = LED_KINDS[kind];
 document.getElementById('led-title').textContent = meta.title;
-const rows = ledEntries.filter(r => r.kind === kind);
+const rows = [...ledEntries.filter(r => r.kind === kind), ...salesCash.filter(r => r.kind === kind)].sort((a, b) => String(b.entry_date).localeCompare(String(a.entry_date)));
 const now = new Date(); const ym = todayISO().slice(0, 7); const yr = String(now.getFullYear());
 const sumIf = (fn) => rows.filter(fn).reduce((a, r) => a + Number(r.amount), 0);
 statCards('led-stats', [
@@ -1288,7 +1299,7 @@ th(hr, [['Date'], [meta.party], ['Category'], ['Job'], ['Memo'], ['Amount', 'r']
 thead.appendChild(hr);
 const tbody = el('tbody');
 rows.forEach(r => {
-const tr = el('tr', r.status === 'needs_info' ? 'row-flag' : null);
+const tr = el('tr', r.status === 'needs_info' ? 'row-flag' : r.from_sales ? 'row-sales' : null);
 tr.appendChild(el('td', null, ledDate(r.entry_date)));
 const party = el('td', null, r.party || '—');
 if (r.check_number) party.appendChild(el('span', 'led-sub', ` #${r.check_number}`));
@@ -1302,9 +1313,10 @@ tr.appendChild(el('td', 'r', money(r.amount, { cents: true })));
 const rc = el('td');
 if (r.receipt_path) { const a = el('a', 'led-link', 'View'); a.href = '#'; a.addEventListener('click', (e) => { e.preventDefault(); signedOpen(r.receipt_path, a); }); rc.appendChild(a); } else rc.textContent = '—';
 tr.appendChild(rc);
-const st = el('td'); st.appendChild(statusBadge(r.status)); tr.appendChild(st);
+const st = el('td'); st.appendChild(r.from_sales ? el('span', 'badge paid', 'In Sales') : statusBadge(r.status)); tr.appendChild(st);
 const act = el('td', 'led-act');
-if (r.status !== 'posted') {
+if (r.from_sales) act.appendChild(el('span', 'led-sub', 'Recorded in Sales'));
+else if (r.status !== 'posted') {
 const eb = el('button', 'led-btn' + (r.status === 'needs_info' ? ' fix' : ''), r.status === 'needs_info' ? 'Fix' : 'Edit'); eb.type = 'button'; eb.addEventListener('click', () => openLedForm(kind, r));
 const db = el('button', 'led-btn danger', 'Delete'); db.type = 'button'; db.addEventListener('click', () => deleteEntry(r, db));
 act.append(eb, db);

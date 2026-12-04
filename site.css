@@ -1036,3 +1036,6 @@ body.staff-view .sl-new, body.staff-view .sl-danger { display: none !important; 
 
 /* invoice: payment logged in Ledgers, waiting for HCM */
 .sl-pending { display: block; margin-top: 3px; font-size: 0.78rem; color: var(--dim); }
+
+/* Cash In / Checks In: payments recorded in Sales (read-only) */
+#led-table tr.row-sales td { color: var(--dim); }
