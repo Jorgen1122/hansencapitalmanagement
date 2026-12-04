@@ -685,7 +685,7 @@ function printDoc(d, lines) {
   <table class="tot"><tbody><tr><td>Subtotal</td><td class="r">${esc(usd(d.subtotal))}</td></tr>${Number(d.tax_total) ? `<tr><td>Sales tax (${esc(pctTxt2(Number(d.tax_rate)))})</td><td class="r">${esc(usd(d.tax_total))}</td></tr>` : ''}
   <tr><td>Total</td><td class="r">${esc(usd(d.total))}</td></tr>${inv && Number(d.amount_paid) ? `<tr><td>Paid</td><td class="r">(${esc(usd(d.amount_paid))})</td></tr>` : ''}${inv ? `<tr class="due"><td>Balance due</td><td class="r">${esc(usd(bal(d)))}</td></tr>` : ''}</tbody></table>
   ${inv && d.status === 'paid' ? '<div class="paid">Paid</div>' : ''}${d.message ? `<div class="msg">${esc(d.message)}</div>` : ''}
-  <footer>${s.footer ? esc(s.footer) + '\n' : ''}Thank you for your business.</footer></body></html>`;
+  <footer>${s.footer ? esc(s.footer) + '\n' : ''}Thank you for your business.<span style="display:block;margin-top:6px">Sent via Hansen Capital Management invoicing system</span></footer></body></html>`;
   const w = window.open('', '_blank');
   if (!w) { msg('Allow pop-ups for this site to print or save the PDF.'); return; }
   w.document.open(); w.document.write(html); w.document.close();
