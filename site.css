@@ -1033,3 +1033,6 @@ body.staff-view .sl-new, body.staff-view .sl-danger { display: none !important; 
 
 /* job detail: invoices */
 .jd-invoices { margin-top: 18px; }
+
+/* invoice: payment logged in Ledgers, waiting for HCM */
+.sl-pending { display: block; margin-top: 3px; font-size: 0.78rem; color: var(--dim); }

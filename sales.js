@@ -37,6 +37,11 @@ const rateOf = (loc) => (loc ? (Number(loc.rate) >= 1 ? Number(loc.rate) / 100 :
 const pctTxt2 = (r) => (r * 100).toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + '%';
 
 function badge(d) {
+  const b = badgeOnly(d);
+  if (!d.pending_review || !['open', 'partial'].includes(d.status)) return b;
+  const w = el('span'); w.append(b, el('span', 'sl-pending', d.pending_review)); return w;
+}
+function badgeOnly(d) {
   if (overdue(d)) return el('span', 'badge overdue', 'Overdue');
   const r = Number(d.amount_refunded || 0);
   if (r > 0 && ['paid', 'partial'].includes(d.status)) return el('span', 'badge ' + (r >= Number(d.amount_paid) ? 'muted' : 'open'), r >= Number(d.amount_paid) ? 'Refunded' : 'Partly refunded');
@@ -76,7 +81,13 @@ async function load() {
     supabaseClient.from('sales_tax_locations').select('id, name, rate').eq('client_id', c).order('name'),
     supabaseClient.from('jobs').select('id, name, customer_id, start_date').eq('client_id', c).order('start_date', { ascending: false }).limit(300),
   ]);
-  S.data = { settings, customers: must(cu) || [], items: must(it) || [], docs: must(dc) || [], payments: must(pm) || [], recurring: must(rc) || [], taxLocs: must(tl) || [], jobs: must(jb) || [] };
+  // cash/checks logged in Ledgers for an invoice that HCM hasn't applied yet
+  const pend = await supabaseClient.from('ledger_entries').select('sales_doc_id, kind, amount').eq('client_id', c).not('sales_doc_id', 'is', null).neq('status', 'posted');
+  const pendRows = (!pend.error && pend.data) || [];
+  const docs = (must(dc) || []).map((x) => { const es = pendRows.filter((e) => e.sales_doc_id === x.id); if (!es.length) return x;
+    const amt = es.reduce((a, e) => a + Number(e.amount), 0);
+    return Object.assign({}, x, { pending_review: `${usd(amt)} ${es.length > 1 ? es.length + ' payments' : es[0].kind === 'check_in' ? 'check' : 'cash'} waiting for HCM review` }); });
+  S.data = { settings, customers: must(cu) || [], items: must(it) || [], docs, payments: must(pm) || [], recurring: must(rc) || [], taxLocs: must(tl) || [], jobs: must(jb) || [] };
   render();
 }
 const custName = (id) => (S.data.customers.find((c) => c.id === id) || {}).name || '—';

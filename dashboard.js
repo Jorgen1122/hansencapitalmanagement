@@ -1998,7 +1998,10 @@ const tr = el('tr'); const owe = Math.max(Number(x.total) - Number(x.amount_paid
 tr.append(el('td', null, x.number), el('td', null, ledDate(x.issue_date)), el('td', 'r', money(x.total, { cents: true })), el('td', 'r', money(x.amount_paid, { cents: true })), el('td', 'r' + (owe > 0 ? ' neg' : ''), money(owe, { cents: true })));
 const refunded = Number(x.amount_refunded || 0);
 const label = refunded > 0 && x.status === 'paid' ? 'Refunded' : x.status === 'paid' ? 'Paid' : x.status === 'partial' ? 'Partly paid' : 'Unpaid';
-const st = el('td'); st.appendChild(el('span', 'badge ' + (label === 'Paid' ? 'paid' : label === 'Unpaid' ? 'open' : 'muted'), label)); tr.appendChild(st);
+const st = el('td'); st.appendChild(el('span', 'badge ' + (label === 'Paid' ? 'paid' : label === 'Unpaid' ? 'open' : 'muted'), label));
+const waiting = ledEntries.filter(e => e.sales_doc_id === x.id && e.status !== 'posted');
+if (waiting.length && owe > 0) st.appendChild(el('span', 'sl-pending', `${money(waiting.reduce((a, e) => a + Number(e.amount), 0), { cents: true })} ${waiting.length > 1 ? waiting.length + ' payments' : waiting[0].kind === 'check_in' ? 'check' : 'cash'} waiting for HCM review`));
+tr.appendChild(st);
 tb.appendChild(tr);
 });
 it.append(h, tb);
