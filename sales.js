@@ -329,7 +329,7 @@ function docView(d) {
   if (!STAFF_VIEW) {
     if (d.status === 'draft') acts.appendChild(btn(inv ? 'Finalize' : 'Mark as sent (no email)', inv ? 'btn btn-sm' : 'led-btn', () => run(async () => must(await supabaseClient.rpc('sales_doc_finalize', { p_doc: d.id })), inv ? `${d.number} is final and on your books.` : `${d.number} marked as sent. No email went out.`), inv ? 'Locks in the number and adds it to your books (no email)' : 'For an estimate you gave the customer yourself. No email goes out.'));
     if (inv && ['open', 'partial'].includes(d.status)) acts.appendChild(btn('Record payment', 'btn btn-sm', () => { S.form = paymentDraft(d.customer_id, d); S.open = null; render(); }));
-    if (!inv && ['draft', 'sent', 'accepted', 'expired'].includes(d.status)) acts.appendChild(btn('Turn into invoice', 'btn btn-sm', () => run(async () => { S.open = must(await supabaseClient.rpc('sales_estimate_to_invoice', { p_doc: d.id })); S.view = 'invoices'; }, 'Draft invoice created from the estimate.')));
+    if (!inv && ['draft', 'sent', 'accepted', 'expired'].includes(d.status)) acts.appendChild(btn('Turn into invoice', 'btn btn-sm', () => run(async () => { S.open = must(await supabaseClient.rpc('sales_estimate_to_invoice', { p_doc: d.id })); S.view = 'invoices'; }, 'Draft invoice created from estimate. Verify and click “Finalize & email”.')));
     if (!['void', 'converted', 'paid'].includes(d.status)) acts.appendChild(btn('Edit', 'led-btn', async () => { const ls = lines || await loadLines(d.id); S.form = docDraft(d.kind, d, ls); S.open = null; render(); }));
   }
   if (!STAFF_VIEW && !['void', 'converted'].includes(d.status)) {

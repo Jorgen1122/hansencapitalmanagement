@@ -111,7 +111,7 @@ function estimateBox(d) {
     const noteLbl = el('label', '', 'Note to the business (optional)'); const note = el('textarea'); note.maxLength = 1000; note.rows = 3; noteLbl.appendChild(note);
     const legal = el('p', 'note', '');
     const err = el('p', 'est-err', ''); err.setAttribute('role', 'alert');
-    const go = el('button', 'btn primary', ''); go.type = 'submit';
+    const go = el('button', 'btn primary', 'Accept'); go.type = 'submit';
     const back = el('button', 'btn', 'Cancel'); back.type = 'button';
     const row = el('div', 'actions'); row.append(go, back);
     form.append(title, nameLbl, noteLbl, legal, row, err);
