@@ -2134,17 +2134,17 @@ finally { setBusy(btn, false, label); }
 // =====================================================================
 const ONB_STEPS = ['About you', 'Business', 'Tax IDs', 'Money setup', 'Documents', 'Review'];
 const ONB_QS = [
-  { k: 'biz_checking', q: 'Do you have a business checking account?', opts: [['yes', 'Yes'], ['no', 'No']] },
-  { k: 'bank_names', q: 'Which bank(s) do you use for the business?', text: 'e.g. Pinnacle Bank, Chase', hint: 'Bank names only. Never send account numbers here.' },
-  { k: 'mixes_personal', q: 'Do you ever pay business expenses from a personal account or card?', opts: [['yes', 'Yes, sometimes'], ['no', 'No']] },
-  { k: 'tax_savings', q: 'Do you set money aside for taxes in a separate account?', opts: [['yes', 'Yes'], ['no', 'No']] },
+  { k: 'biz_checking', q: 'Do you have a checking account used only for the business?', opts: [['yes', 'Yes'], ['no', 'No']] },
+  { k: 'bank_names', q: 'Which bank(s) does your business money go through?', text: 'e.g. Pinnacle Bank, Chase', hint: 'Include a personal account if that’s what you use for the business. Bank names only, never account numbers.' },
+  { k: 'mixes_personal', q: 'Do you pay for any business expenses with a personal account or card?', hint: 'Answer Yes even if it’s only now and then, or if you don’t have a business account yet.', opts: [['yes', 'Yes'], ['no', 'No']] },
+  { k: 'tax_savings', q: 'Do you set money aside for taxes in its own savings account?', opts: [['yes', 'Yes'], ['no', 'No']] },
   { k: 'takes_cards', q: 'Can customers pay you by card or online?', opts: [['yes', 'Yes'], ['no', 'No']] },
-  { k: 'processors', q: 'How do customers pay you?', multi: true, hint: 'Choose all that apply.', opts: [['stripe', 'Stripe'], ['square', 'Square'], ['paypal', 'PayPal'], ['venmo', 'Venmo / Cash App'], ['zelle', 'Zelle'], ['cash', 'Cash & checks'], ['other', 'Other']] },
+  { k: 'processors', q: 'How do customers pay you?', multi: true, hint: 'Choose all that apply.', opts: [['stripe', 'Stripe'], ['square', 'Square'], ['paypal', 'PayPal'], ['venmo', 'Venmo / Cash App'], ['zelle', 'Zelle'], ['ach', 'Bank transfer'], ['cash', 'Cash & checks'], ['other', 'Other']] },
   { k: 'sales_tax', q: 'Do you sell products or services that could be subject to sales tax?', opts: [['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']] },
-  { k: 'workers', q: 'Who works in the business?', opts: [['just_me', 'Just me'], ['contractors', 'Contractors'], ['employees', 'Employees'], ['both', 'Both']] },
-  { k: 'vehicle', q: 'Do you drive for the business (jobs, supplies, clients)?', opts: [['yes', 'Yes'], ['no', 'No']] },
+  { k: 'workers', q: 'Who works in the business?', hint: 'Contractors get a 1099; employees are on payroll (W-2).', opts: [['just_me', 'Just me'], ['contractors', 'Me and contractors'], ['employees', 'Me and employees'], ['both', 'Contractors and employees']] },
+  { k: 'vehicle', q: 'Do you drive for the business (to jobs, for supplies, to meet clients)?', opts: [['yes', 'Yes'], ['no', 'No']] },
   { k: 'software', q: 'How do you keep your books today?', opts: [['none', 'Nothing yet'], ['spreadsheet', 'Spreadsheet'], ['quickbooks', 'QuickBooks'], ['other', 'Other software']] },
-  { k: 'last_return', q: 'Has the business filed a tax return before?', opts: [['yes', 'Yes'], ['first_year', 'No, first year'], ['unsure', 'Not sure']] },
+  { k: 'last_return', q: 'Has the business filed a tax return before?', opts: [['yes', 'Yes'], ['first_year', 'No, this is the first year'], ['unsure', 'Not sure']] },
   { k: 'goals', q: 'What do you most want help with?', area: true, text: 'e.g. Knowing what I owe in taxes, cleaning up last year, getting paid faster' },
 ];
 const ONB_DOCS = [
