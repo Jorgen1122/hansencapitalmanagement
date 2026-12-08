@@ -859,7 +859,7 @@ textarea.onb-text { min-height: 84px; resize: vertical; }
 .staff-banner strong { color: var(--gold-hi); }
 .staff-banner a { color: var(--gold-hi); font-weight: 600; white-space: nowrap; }
 .sb-tag { display: inline-block; margin-right: 8px; padding: 2px 9px; border-radius: 999px; background: var(--gold); color: var(--navy); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-body.staff-view #job-new-btn, body.staff-view #led-new-btn, body.staff-view #jd-time-btn, body.staff-view #jd-invoice-btn, body.staff-view #jd-edit, body.staff-view #jd-delete, body.staff-view #ppl-new-btn,
+body.staff-view #job-new-btn, body.staff-view #led-new-btn, body.staff-view #jd-time-btn, body.staff-view #jd-invoice-btn, body.staff-view #cu-new, body.staff-view #jd-edit, body.staff-view #jd-delete, body.staff-view #ppl-new-btn,
 body.staff-view .led-btn, body.staff-view .upload-box, body.staff-view #onb-next, body.staff-view #onb-later,
 body.staff-view [data-taxid], body.staff-view .onb-up, body.staff-view #pay-link, body.staff-view #book-btn,
 body.staff-view #tour-btn, body.staff-view #bank-add-btn, body.staff-view #bank-list .btn-plain, body.staff-view .portal-nav a[href="#security"], body.staff-view #sec-pill { display: none !important; }
@@ -1039,3 +1039,13 @@ body.staff-view .sl-new, body.staff-view .sl-danger { display: none !important; 
 
 /* Cash In / Checks In: payments recorded in Sales (read-only) */
 #led-table tr.row-sales td { color: var(--dim); }
+
+/* Customers tab */
+.cu-bar { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; }
+.cu-bar input[type="search"] { flex: 1 1 260px; min-height: 40px; padding: 8px 12px; font: 400 0.95rem var(--sans); color: var(--ivory); background: #07111F; border: 1px solid var(--line-2); border-radius: 10px; }
+.cu-bar select { min-height: 40px; padding: 8px 12px; font: 400 0.95rem var(--sans); color: var(--ivory); background: #07111F; border: 1px solid var(--line-2); border-radius: 10px; }
+.cu-form { margin-top: 6px; }
+.cu-jc { margin: 14px 0 6px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 12px; }
+.cu-jc summary { cursor: pointer; font-weight: 600; color: var(--ivory); }
+.cu-jc[open] summary { margin-bottom: 10px; }
+.cu-detail .cu-kpis { margin: 12px 16px; }

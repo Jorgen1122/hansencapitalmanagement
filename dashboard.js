@@ -75,6 +75,7 @@ await loadQuestions();
 await loadFlows();
 await loadLedgers();
 if (window.loadSales) await window.loadSales();
+if (window.loadCustomers) await window.loadCustomers();
 await loadPeople();
 await loadOnboarding();
 if (STAFF_VIEW) document.querySelectorAll('.onb-step input, .onb-step select, .onb-step textarea').forEach((i) => { i.disabled = true; });
@@ -590,7 +591,7 @@ init().then(() => { if (currentClient && !STAFF_VIEW) { refreshMfa(); loadNotifP
 // Tabs: Overview / P&L / Cash / Reports / Billing / Documents / Security
 // Everything below renders with DOM methods and textContent only.
 // =====================================================================
-const TABS = ['start', 'overview', 'questions', 'pnl', 'cash', 'ledgers', 'sales', 'receipts', 'people', 'reports', 'billing', 'documents', 'security'];
+const TABS = ['start', 'overview', 'questions', 'pnl', 'cash', 'ledgers', 'sales', 'customers', 'receipts', 'people', 'reports', 'billing', 'documents', 'security'];
 function showTab(name) {
 if (name && !TABS.includes(name)) return; // e.g. the skip link
 if (STAFF_VIEW && name === 'security') name = 'overview'; // security settings belong to the client's own login
@@ -602,6 +603,7 @@ a.classList.toggle('active', on);
 if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
 });
 if (name === 'cash') renderCashChart();
+if (name === 'customers' && window.loadCustomers && currentClient) window.loadCustomers(); // fresh: Job Costing and Sales edit the same list
 const on = document.querySelector('.portal-nav a.active');
 if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 navFade();

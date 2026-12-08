@@ -721,5 +721,16 @@ window.salesInvoiceForJob = (x) => {
   if (location.hash !== '#sales') location.hash = '#sales';
   render(); setTimeout(() => window.scrollTo({ top: $('sl-body').offsetTop - 90, behavior: 'smooth' }), 50);
 };
+// From Customers → a customer → "+ Invoice" / "+ Estimate": a new document for that customer
+window.salesNewDocForCustomer = (kind, customerId) => {
+  if (!S.data) { location.hash = '#sales'; return; }
+  const f = docDraft(kind);
+  f.customer_id = customerId || '';
+  const c = S.data.customers.find((k) => k.id === customerId);
+  if (kind === 'invoice' && c && c.terms) { f.terms = c.terms; f.due_date = addDays(f.issue_date, termsDays(c.terms)); }
+  S.view = kind === 'invoice' ? 'invoices' : 'estimates'; S.open = null; S.form = f; msg('');
+  if (location.hash !== '#sales') location.hash = '#sales';
+  render(); setTimeout(() => window.scrollTo({ top: $('sl-body').offsetTop - 90, behavior: 'smooth' }), 50);
+};
 window.loadSales = () => load().then(afterStripe).catch((e) => { const b = $('sl-body'); b.textContent = ''; b.appendChild(empty('Sales couldn’t load: ' + errText(e))); });
 })();

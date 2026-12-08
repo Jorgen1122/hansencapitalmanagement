@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#071428">
 <meta name="robots" content="noindex, nofollow">
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css?v=20261204h">
+<link rel="stylesheet" href="site.css?v=20261208a">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -35,6 +35,7 @@
   <a href="#cash">Cash</a>
   <a href="#ledgers">Ledgers</a>
   <a href="#sales">Sales</a>
+  <a href="#customers">Customers</a>
   <a href="#receipts">Receipts</a>
   <a href="#people">People</a>
   <a href="#reports">Reports</a>
@@ -462,6 +463,18 @@ Not enough history yet to chart a trend — this fills in as more months close.
 </section>
 </div>
 
+<!-- CUSTOMERS (same list as Job Costing → Customers and the Sales pickers) -->
+<div class="tab-panel" data-tab="customers" hidden>
+<section class="panel" aria-labelledby="cu-title">
+<div class="panel-bar"><h2 class="panel-title" id="cu-title">Customers</h2>
+<div class="led-actions cu-new-bar"><button class="btn btn-sm" id="cu-new" type="button">+ Customer</button></div></div>
+<p class="panel-note">Everyone you work for, in one list: contact details, invoice terms and notes. The same customers show up in Sales and in Ledgers → Job Costing, so fill them in once here.</p>
+<div class="kpi-grid sl-kpis" id="cu-stats"></div>
+<div id="cu-msg" class="form-alert sl-msg" role="status" aria-live="polite"></div>
+<div id="cu-body"><p class="empty-note panel-empty">Loading…</p></div>
+</section>
+</div>
+
 <!-- RECEIPTS (for any purchase that isn't a cash or check entry) -->
 <div class="tab-panel" data-tab="receipts" hidden>
 <section class="panel" aria-labelledby="rc-title">
@@ -658,7 +671,8 @@ Not enough history yet to chart a trend — this fills in as more months close.
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous"></script>
 <script src="supabase-config.js"></script>
 <script src="portal-auth.js"></script>
-<script src="dashboard.js?v=20261204h"></script>
-<script src="sales.js?v=20261204h"></script>
+<script src="dashboard.js?v=20261208a"></script>
+<script src="sales.js?v=20261208a"></script>
+<script src="customers.js?v=20261208a"></script>
 </body>
 </html>
