@@ -50,7 +50,7 @@ function friendlyError(err) {
     return 'That password doesn’t meet the requirements. Use at least 12 characters with uppercase and lowercase letters and a number.';
   if (m.includes('failed to fetch') || m.includes('network'))
     return 'We couldn’t reach the server. Check your internet connection and try again.';
-  return 'Something went wrong. Please try again, or email general@hansencapitalmanagement.com.';
+  return 'Something went wrong. Please try again, or email general@jchansencapital.com.';
 }
 
 function setAlert(id, text, cls) {

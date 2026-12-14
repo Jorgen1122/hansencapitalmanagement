@@ -54,7 +54,7 @@ return;
 }
 if (STAFF_VIEW) {
 document.getElementById('sb-name').textContent = client.business_name;
-document.getElementById('sb-back').href = 'https://app.hansencapitalmanagement.com/#/clients/' + client.id;
+document.getElementById('sb-back').href = 'https://app.jchansencapital.com/#/clients/' + client.id;
 document.title = client.business_name + ' (client view) | Hansen Capital Management';
 }
 

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /supabase/
 
-Sitemap: https://www.hansencapitalmanagement.com/sitemap.xml
+Sitemap: https://www.jchansencapital.com/sitemap.xml

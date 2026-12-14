@@ -96,7 +96,7 @@ $('forgot-link').addEventListener('click', async (e) => {
   link.textContent = 'Sending reset link…';
   try {
     const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-      redirectTo: 'https://www.hansencapitalmanagement.com/reset-password.html',
+      redirectTo: 'https://www.jchansencapital.com/reset-password.html',
       captchaToken: hcmCaptcha.token_(),
     });
     hcmCaptcha.reset();
@@ -151,7 +151,7 @@ $('google-btn').addEventListener('click', async () => {
   setAlert('message', '');
   const { error } = await supabaseClient.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: 'https://www.hansencapitalmanagement.com/login.html', queryParams: { prompt: 'select_account' } },
+    options: { redirectTo: 'https://www.jchansencapital.com/login.html', queryParams: { prompt: 'select_account' } },
   });
   if (error) setAlert('message', friendlyError(error), 'error');
 });
