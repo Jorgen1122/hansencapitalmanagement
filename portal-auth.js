@@ -1,5 +1,5 @@
 /*
- * Hansen Capital Management - shared client-portal helpers.
+ * JC Hansen Capital - shared client-portal helpers.
  * Loaded on login.html, reset-password.html and dashboard.html only.
  *
  *  - Frame-busting: the portal must never load inside another site's frame.
@@ -45,7 +45,7 @@ function friendlyError(err) {
   if (m.includes('should be different'))
     return 'Your new password must be different from your current one.';
   if (m.includes('signups not allowed') || m.includes('signup is disabled'))
-    return 'New accounts are set up by Hansen Capital Management. Please contact us to get access.';
+    return 'New accounts are set up by JC Hansen Capital. Please contact us to get access.';
   if (m.includes('password'))
     return 'That password doesn’t meet the requirements. Use at least 12 characters with uppercase and lowercase letters and a number.';
   if (m.includes('failed to fetch') || m.includes('network'))

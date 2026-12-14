@@ -1,6 +1,6 @@
 // =====================================================================
 // Sales (portal): invoices, estimates, payments received, who owes you,
-// recurring invoices, products & services. Same records HCM works in the
+// recurring invoices, products & services. Same records JC Hansen Capital works in the
 // Workspace; every write goes through the database's sales_* functions,
 // which post to the books. Needs dashboard.js (supabaseClient, currentClient,
 // STAFF_VIEW, el, money, fmtDate). DOM methods and textContent only.
@@ -81,12 +81,12 @@ async function load() {
     supabaseClient.from('sales_tax_locations').select('id, name, rate').eq('client_id', c).order('name'),
     supabaseClient.from('jobs').select('id, name, customer_id, start_date').eq('client_id', c).order('start_date', { ascending: false }).limit(300),
   ]);
-  // cash/checks logged in Ledgers for an invoice that HCM hasn't applied yet
+  // cash/checks logged in Ledgers for an invoice that JC Hansen Capital hasn't applied yet
   const pend = await supabaseClient.from('ledger_entries').select('sales_doc_id, kind, amount').eq('client_id', c).not('sales_doc_id', 'is', null).neq('status', 'posted');
   const pendRows = (!pend.error && pend.data) || [];
   const docs = (must(dc) || []).map((x) => { const es = pendRows.filter((e) => e.sales_doc_id === x.id); if (!es.length) return x;
     const amt = es.reduce((a, e) => a + Number(e.amount), 0);
-    return Object.assign({}, x, { pending_review: `${usd(amt)} ${es.length > 1 ? es.length + ' payments' : es[0].kind === 'check_in' ? 'check' : 'cash'} waiting for HCM review` }); });
+    return Object.assign({}, x, { pending_review: `${usd(amt)} ${es.length > 1 ? es.length + ' payments' : es[0].kind === 'check_in' ? 'check' : 'cash'} waiting for JC Hansen Capital review` }); });
   S.data = { settings, customers: must(cu) || [], items: must(it) || [], docs, payments: must(pm) || [], recurring: must(rc) || [], taxLocs: must(tl) || [], jobs: must(jb) || [] };
   render();
 }
@@ -299,7 +299,7 @@ function onlinePayBox() {
   const st = s.stripe_status || 'none';
   box.appendChild(el('h3', 'sl-form-title', 'Online payments'));
   const lines = {
-    none: 'Let customers pay your invoices by card or bank (ACH) from the invoice link or email. Money goes straight to your own Stripe account and then to your bank; HCM never holds it. Stripe charges its standard processing fees to your account.',
+    none: 'Let customers pay your invoices by card or bank (ACH) from the invoice link or email. Money goes straight to your own Stripe account and then to your bank; JC Hansen Capital never holds it. Stripe charges its standard processing fees to your account.',
     onboarding: 'You started setting up Stripe. Finish it so customers can pay online.',
     restricted: 'Stripe needs a bit more information before customers can pay you online.',
     enabled: 'Connected. Customers see a “Pay online” button on your invoices (card or bank). Payments post to your books automatically. Refunds, disputes and payouts are managed in your Stripe dashboard.',
@@ -392,7 +392,7 @@ function mailForm(d) {
   const g = el('div', 'led-grid');
   const to = input('email', c.email || '', { maxLength: 254 }); const cc = input('text', c.cc_emails || '', { maxLength: 600, placeholder: 'Optional, comma separated' });
   g.append(field('Send to', to, 'span-2'), field('CC', cc, 'span-2'));
-  const note = el('p', 'led-sub', `It comes from HCM’s mailbox as “${currentClient.business_name} via HCM”, and replies go to ${S.data.settings.reply_email || 'your email'} (Sales → Settings).${d.status === 'draft' ? ' The draft is finalized and added to your books first.' : ''} Each email has a fresh link; older links stop working.`);
+  const note = el('p', 'led-sub', `It comes from JC Hansen Capital’s mailbox as “${currentClient.business_name} via JC Hansen Capital”, and replies go to ${S.data.settings.reply_email || 'your email'} (Sales → Settings).${d.status === 'draft' ? ' The draft is finalized and added to your books first.' : ''} Each email has a fresh link; older links stop working.`);
   const err = el('div', 'form-alert'); const a = el('div', 'led-actions');
   const send = el('button', 'btn btn-sm', 'Send email'); send.type = 'submit';
   a.append(send, btn('Cancel', 'btn-plain btn-sm-plain', () => f.remove()));
@@ -685,7 +685,7 @@ function printDoc(d, lines) {
   <table class="tot"><tbody><tr><td>Subtotal</td><td class="r">${esc(usd(d.subtotal))}</td></tr>${Number(d.tax_total) ? `<tr><td>Sales tax (${esc(pctTxt2(Number(d.tax_rate)))})</td><td class="r">${esc(usd(d.tax_total))}</td></tr>` : ''}
   <tr><td>Total</td><td class="r">${esc(usd(d.total))}</td></tr>${inv && Number(d.amount_paid) ? `<tr><td>Paid</td><td class="r">(${esc(usd(d.amount_paid))})</td></tr>` : ''}${inv ? `<tr class="due"><td>Balance due</td><td class="r">${esc(usd(bal(d)))}</td></tr>` : ''}</tbody></table>
   ${inv && d.status === 'paid' ? '<div class="paid">Paid</div>' : ''}${d.message ? `<div class="msg">${esc(d.message)}</div>` : ''}
-  <footer>${s.footer ? esc(s.footer) + '\n' : ''}Thank you for your business.<span style="display:block;margin-top:6px">Sent via Hansen Capital Management invoicing system</span></footer></body></html>`;
+  <footer>${s.footer ? esc(s.footer) + '\n' : ''}Thank you for your business.<span style="display:block;margin-top:6px">Sent via JC Hansen Capital invoicing system</span></footer></body></html>`;
   const w = window.open('', '_blank');
   if (!w) { msg('Allow pop-ups for this site to print or save the PDF.'); return; }
   w.document.open(); w.document.write(html); w.document.close();

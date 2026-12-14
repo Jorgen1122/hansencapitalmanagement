@@ -156,14 +156,14 @@ $('google-btn').addEventListener('click', async () => {
   if (error) setAlert('message', friendlyError(error), 'error');
 });
 
-// Coming back from Google with an error (e.g. no HCM account for that email)
+// Coming back from Google with an error (e.g. no JC Hansen Capital account for that email)
 (() => {
   const q = new URLSearchParams(location.hash.slice(1) || location.search);
   const desc = q.get('error_description');
   if (!desc) return;
   const noAccount = /signup|not allowed|disabled/i.test(desc);
   setAlert('message', noAccount
-    ? 'That Google account isn’t linked to a Hansen Capital Management login. Sign in with the email we invited you with, or contact us.'
+    ? 'That Google account isn’t linked to a JC Hansen Capital login. Sign in with the email we invited you with, or contact us.'
     : 'Google sign-in didn’t finish. Try again, or log in with your password.', 'error');
   history.replaceState(null, '', location.pathname);
 })();

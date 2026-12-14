@@ -1,4 +1,4 @@
-# Hansen Capital Management — Design System
+# JC Hansen Capital — Design System
 
 Direction: dark navy with ivory serif text, plus terminal-style layouts.
 - Header: pill navigation, with Client Login and Book a Call as pills on the right.

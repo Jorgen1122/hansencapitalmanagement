@@ -3,11 +3,11 @@
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let recoveryReady = false;
-// Invite links from HCM arrive with ?invite=1: welcome copy, then straight into setup.
+// Invite links from JC Hansen Capital arrive with ?invite=1: welcome copy, then straight into setup.
 const isInvite = new URLSearchParams(location.search).get('invite') === '1';
 if (isInvite) {
-  document.title = 'Create Your Password | Hansen Capital Management';
-  $('reset-title').textContent = 'Welcome to Hansen Capital Management';
+  document.title = 'Create Your Password | JC Hansen Capital';
+  $('reset-title').textContent = 'Welcome to JC Hansen Capital';
   $('hint').textContent = 'Create a password for your client portal. Next, we’ll walk you through a short setup.';
   $('submit-btn').textContent = 'Create Password';
 }
@@ -43,7 +43,7 @@ $('reset-form').addEventListener('submit', async (e) => {
   if (bad) { document.querySelector('[aria-invalid="true"]').focus(); return; }
 
   if (!recoveryReady) {
-    setAlert('message', isInvite ? 'This invite link is invalid or has expired. Ask Hansen Capital Management to send a new one.' : 'This reset link is invalid or has expired. Request a new one from the login page.', 'error');
+    setAlert('message', isInvite ? 'This invite link is invalid or has expired. Ask JC Hansen Capital to send a new one.' : 'This reset link is invalid or has expired. Request a new one from the login page.', 'error');
     return;
   }
 

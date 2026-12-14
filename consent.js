@@ -1,5 +1,5 @@
 /*
- * Hansen Capital Management - cookie consent + Google Analytics loader.
+ * JC Hansen Capital - cookie consent + Google Analytics loader.
  *
  * Google Analytics is NOT loaded until the visitor clicks "Accept".
  * Declining (or a browser Global Privacy Control signal) keeps it off.

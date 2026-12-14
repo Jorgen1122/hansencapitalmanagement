@@ -37,7 +37,7 @@ currentUser = session.user;
 const { data: st } = await supabaseClient.rpc('staff_status');
 const isStaff = !!(st && st.is_staff_account && st.aal2);
 if (VIEW_ID && !isStaff) {
-document.getElementById('loading').textContent = 'This preview link is for Hansen Capital Management staff.';
+document.getElementById('loading').textContent = 'This preview link is for JC Hansen Capital staff.';
 return;
 }
 if (VIEW_ID) enableStaffView();
@@ -48,14 +48,14 @@ const { data: client, error: clientErr } = VIEW_ID
 
 if (clientErr || !client) {
 document.getElementById('loading').textContent = isStaff
-? (VIEW_ID ? 'That client wasn’t found.' : 'You’re signed in as HCM staff. To see a client’s dashboard, open the client in the Workspace and click “View as client”.')
+? (VIEW_ID ? 'That client wasn’t found.' : 'You’re signed in as JC Hansen Capital staff. To see a client’s dashboard, open the client in the Workspace and click “View as client”.')
 : 'No client profile is linked to this account yet. Contact us to finish setup.';
 return;
 }
 if (STAFF_VIEW) {
 document.getElementById('sb-name').textContent = client.business_name;
 document.getElementById('sb-back').href = 'https://app.jchansencapital.com/#/clients/' + client.id;
-document.title = client.business_name + ' (client view) | Hansen Capital Management';
+document.title = client.business_name + ' (client view) | JC Hansen Capital';
 }
 
 currentClient = client;
@@ -864,7 +864,7 @@ function goTab(tab) { if (location.hash === '#' + tab) { showTab(tab); window.sc
 
 function renderAttention() {
 const rows = [];
-attn.entries.forEach(r => rows.push({ tag: 'Entry', title: entryLabel(r), sub: r.hcm_note ? 'HCM: ' + r.hcm_note : 'We need a detail on this entry.', cta: 'Fix entry', go: () => fixEntry(r.id) }));
+attn.entries.forEach(r => rows.push({ tag: 'Entry', title: entryLabel(r), sub: r.hcm_note ? 'JC Hansen Capital: ' + r.hcm_note : 'We need a detail on this entry.', cta: 'Fix entry', go: () => fixEntry(r.id) }));
 attn.questions.forEach(q => rows.push({ tag: 'Question', title: q.title, sub: ((q.messages || []).filter(m => m.from === 'hcm').slice(-1)[0] || {}).text || '', cta: 'Answer', go: () => goTab('questions') }));
 attn.w9.forEach(p => rows.push({ tag: 'W-9', title: `Get a W-9 from ${p.display_name}`, sub: 'Needed before year-end 1099s. Upload it on the People tab, or tell us how to reach them.', cta: 'Open People', go: () => goTab('people') }));
 attn.close.forEach(i => { const t = closeTarget(i); if (t === 'questions' && attn.questions.length) return; // the questions are already listed
@@ -909,7 +909,7 @@ head.appendChild(t);
 head.appendChild(el('span', 'badge overdue', 'Needs info'));
 card.appendChild(head);
 const thread = el('div', 'q-thread');
-if (r.hcm_note) { const b = el('div', 'q-msg hcm'); b.appendChild(el('span', 'q-who', 'HCM')); b.appendChild(el('p', null, r.hcm_note)); thread.appendChild(b); }
+if (r.hcm_note) { const b = el('div', 'q-msg hcm'); b.appendChild(el('span', 'q-who', 'JC Hansen Capital')); b.appendChild(el('p', null, r.hcm_note)); thread.appendChild(b); }
 if (r.client_note) { const b = el('div', 'q-msg me'); b.appendChild(el('span', 'q-who', 'You (earlier)')); b.appendChild(el('p', null, r.client_note)); thread.appendChild(b); }
 card.appendChild(thread);
 if (!STAFF_VIEW) {
@@ -953,8 +953,8 @@ target.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }, 60);
 }
 
-// ---------- Questions from HCM (review items) ----------
-// HCM asks; the client answers here. Rows are readable only by this client (RLS); replies go through
+// ---------- Questions from JC Hansen Capital (review items) ----------
+// JC Hansen Capital asks; the client answers here. Rows are readable only by this client (RLS); replies go through
 // review_item_reply. Rendered with textContent only.
 async function loadQuestions() {
 const list = document.getElementById('q-list'), empty = document.getElementById('q-empty');
@@ -980,7 +980,7 @@ list.textContent = '';
 empty.hidden = items.some(i => i.status !== 'resolved') || sentBack.length > 0;
 const ref = n => 'R-' + String(n).padStart(3, '0');
 const order = { open: 0, answered: 1, resolved: 2 };
-const groups = [['open', 'Waiting on your answer'], ['answered', 'Answered, with HCM'], ['resolved', 'Resolved']];
+const groups = [['open', 'Waiting on your answer'], ['answered', 'Answered, with JC Hansen Capital'], ['resolved', 'Resolved']];
 for (const [st, label] of groups) {
   const rows = items.filter(i => i.status === st).sort((a, b) => order[a.status] - order[b.status] || b.ref_no - a.ref_no);
   if (!rows.length) continue;
@@ -1002,7 +1002,7 @@ for (const [st, label] of groups) {
     const thread = el('div', 'q-thread');
     (i.messages || []).forEach(m => {
       const b = el('div', 'q-msg ' + (m.from === 'client' ? 'me' : 'hcm'));
-      b.appendChild(el('span', 'q-who', (m.from === 'client' ? 'You' : 'HCM') + ' · ' + new Date(m.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
+      b.appendChild(el('span', 'q-who', (m.from === 'client' ? 'You' : 'JC Hansen Capital') + ' · ' + new Date(m.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
       b.appendChild(el('p', null, m.text));
       thread.appendChild(b);
     });
@@ -1037,7 +1037,7 @@ for (const [st, label] of groups) {
 }
 
 // ---------- Analyst note, month-end checklist, deadlines ----------
-// Rows are written by HCM in Supabase; clients can only read their own (RLS). Rendered with textContent only.
+// Rows are written by JC Hansen Capital in Supabase; clients can only read their own (RLS). Rendered with textContent only.
 async function loadExtras() {
 const cid = currentClient.id;
 const [noteRes, checkRes, dueRes] = await Promise.all([
@@ -1211,8 +1211,8 @@ document.getElementById('flow-summary').textContent =
 
 // =====================================================================
 // Ledgers: Job Costing, Cash In, Cash Out, Checks In, Checks Out
-// Clients submit; HCM posts. RLS blocks clients from posting, editing posted rows,
-// writing HCM notes, or touching another client's data. Rendering uses textContent only.
+// Clients submit; JC Hansen Capital posts. RLS blocks clients from posting, editing posted rows,
+// writing JC Hansen Capital notes, or touching another client's data. Rendering uses textContent only.
 // =====================================================================
 const LED_KINDS = {
 cash_in: { title: 'Cash In', party: 'Received from', check: false, dir: 'in' },
@@ -1309,7 +1309,7 @@ tr.appendChild(party);
 tr.appendChild(el('td', null, r.category || '—'));
 tr.appendChild(el('td', null, jobName(r.job_id) || '—'));
 const memo = el('td', 'led-memo', r.memo || '');
-if (r.status === 'needs_info' && r.hcm_note) memo.appendChild(el('span', 'led-note', `HCM: ${r.hcm_note}`));
+if (r.status === 'needs_info' && r.hcm_note) memo.appendChild(el('span', 'led-note', `JC Hansen Capital: ${r.hcm_note}`));
 tr.appendChild(memo);
 tr.appendChild(el('td', 'r', money(r.amount, { cents: true })));
 const rc = el('td');
@@ -1353,7 +1353,7 @@ const asked = row && row.status === 'needs_info';
 document.getElementById('lf-hcm').hidden = !asked;
 document.getElementById('lf-hcm-note').textContent = asked ? (row.hcm_note || 'We need a detail on this entry.') : '';
 document.getElementById('lf-reply').value = asked ? (row.client_note || '') : '';
-document.getElementById('lf-save').textContent = asked ? 'Send back to HCM' : (row ? 'Save changes' : 'Submit');
+document.getElementById('lf-save').textContent = asked ? 'Send back to JC Hansen Capital' : (row ? 'Save changes' : 'Submit');
 setAlert('lf-msg', '');
 document.getElementById('led-form').hidden = false;
 document.getElementById('lf-amount').focus();
@@ -1388,7 +1388,7 @@ document.getElementById('lf-cancel').addEventListener('click', closeLedForm);
 
 // =====================================================================
 // Receipts: for any purchase that isn't a cash or check entry. The client sends the photo (and, if they like,
-// date / total / store / what it was for); HCM matches it to the transaction in the books.
+// date / total / store / what it was for); JC Hansen Capital matches it to the transaction in the books.
 // =====================================================================
 let rcFiles = [];
 // Phone photos are shrunk in the browser before upload (long edge 1600 px, JPEG): sharp enough to read, ~10x smaller.
@@ -1484,7 +1484,7 @@ sent++;
 }
 setBusy(btn, false, label);
 if (sent) { ['rc-date', 'rc-amount', 'rc-vendor', 'rc-note'].forEach(id => { document.getElementById(id).value = ''; }); pickReceipts([]); }
-setAlert('rc-msg', failed.length ? `${sent} sent. Couldn’t send: ${failed.join(', ')} (use a photo or PDF under 25 MB).` : `${sent === 1 ? 'Receipt' : sent + ' receipts'} sent to HCM. Thank you!`, failed.length ? 'error' : 'success');
+setAlert('rc-msg', failed.length ? `${sent} sent. Couldn’t send: ${failed.join(', ')} (use a photo or PDF under 25 MB).` : `${sent === 1 ? 'Receipt' : sent + ' receipts'} sent to JC Hansen Capital. Thank you!`, failed.length ? 'error' : 'success');
 await loadReceipts();
 });
 
@@ -1540,7 +1540,7 @@ if (newPath && oldPath && oldPath !== newPath) await removeReceiptFile(oldPath);
 const wasAsked = editing && editing.status === 'needs_info';
 closeLedForm();
 await loadLedgers();
-if (wasAsked) await loadQuestions(); // it's back with HCM now, so it leaves the attention list
+if (wasAsked) await loadQuestions(); // it's back with JC Hansen Capital now, so it leaves the attention list
 } catch (err) {
 setAlert('lf-msg', (err && err.message && !/^[A-Z_]+$/.test(err.message)) ? err.message : friendlyError(err), 'error');
 } finally { setBusy(btn, false, label); }
@@ -1559,8 +1559,8 @@ if (r.status === 'needs_info') await loadQuestions();
 // =====================================================================
 // People: the employees, contractors and vendors the client pays.
 // Reads and writes go through client_people / client_person_save / client_person_remove, which only
-// touch the client's own list and never expose HCM's notes or tax-ID fields. Forms uploaded here go to
-// the client's people/ folder and are visible only to HCM. Rendering uses textContent only.
+// touch the client's own list and never expose JC Hansen Capital's notes or tax-ID fields. Forms uploaded here go to
+// the client's people/ folder and are visible only to JC Hansen Capital. Rendering uses textContent only.
 // =====================================================================
 const PPL_TYPES = { contractor: 'Contractor', employee: 'Employee', vendor: 'Vendor' };
 const PPL_FORMS = ['W-9', 'W-4', 'I-9', 'Contract / agreement', 'Certificate of insurance', 'Other'];
@@ -1600,7 +1600,7 @@ const fm = el('td');
 if (p.worker_type === 'contractor') fm.appendChild(el('span', 'badge ' + (p.w9_on_file ? 'paid' : 'overdue'), p.w9_on_file ? 'W-9 received' : 'W-9 needed'));
 else if (p.worker_type === 'employee') fm.appendChild(el('span', 'badge open', 'W-4 & I-9'));
 else fm.appendChild(el('span', 'led-sub', 'Usually none'));
-if (p.files) fm.appendChild(el('span', 'led-sub ppl-sub', `${p.files} form${p.files === 1 ? '' : 's'} sent to HCM${p.pending_files ? ' · being checked' : ''}`));
+if (p.files) fm.appendChild(el('span', 'led-sub ppl-sub', `${p.files} form${p.files === 1 ? '' : 's'} sent to JC Hansen Capital${p.pending_files ? ' · being checked' : ''}`));
 tr.appendChild(fm);
 const ac = el('td', 'led-act');
 if (!STAFF_VIEW) {
@@ -1694,7 +1694,7 @@ const up = await supabaseClient.storage.from(DOCS_BUCKET).upload(path, file);
 if (up.error) throw up.error;
 const { error } = await supabaseClient.from('documents').insert({ client_id: currentClient.id, payee_id: p.id, filename: file.name, storage_path: path, category, direction: 'client_upload', status: 'pending' });
 if (error) throw error; // an orphaned upload is removed by the daily cleanup
-setAlert('ppl-msg', `${category} for ${p.display_name} sent to HCM.`, 'success');
+setAlert('ppl-msg', `${category} for ${p.display_name} sent to JC Hansen Capital.`, 'success');
 await loadPeople();
 } catch (err) {
 setAlert('ppl-msg', (err && err.message && !/^[A-Z_]+$/.test(err.message)) ? err.message : friendlyError(err), 'error');
@@ -1710,7 +1710,7 @@ const book = jobMoney.filter(m => m.job_id === j.id);
 const pending = ledEntries.filter(r => r.job_id === j.id && r.status !== 'posted');
 const sum = (arr) => arr.reduce((a, x) => a + Number(x.amount), 0);
 const invs = jobInvoices.filter(x => x.job_id === j.id && x.status !== 'draft');
-// money in on a job that has invoices pays them (until HCM links it in review); owner money, loans and refunds don't
+// money in on a job that has invoices pays them (until JC Hansen Capital links it in review); owner money, loans and refunds don't
 const paysInvoice = (r) => dirOf(r.kind) === 'in' && (!!r.sales_doc_id || (invs.length > 0 && !['Owner contribution', 'Loan', 'Refund'].includes(r.category)));
 const pIn = pending.filter(r => dirOf(r.kind) === 'in' && !paysInvoice(r)), pOut = pending.filter(r => dirOf(r.kind) === 'out');
 const rev = sum(book.filter(m => m.direction === 'in')) + sum(pIn);
@@ -2014,7 +2014,7 @@ const refunded = Number(x.amount_refunded || 0);
 const label = refunded > 0 && x.status === 'paid' ? 'Refunded' : x.status === 'paid' ? 'Paid' : x.status === 'partial' ? 'Partly paid' : 'Unpaid';
 const st = el('td'); st.appendChild(el('span', 'badge ' + (label === 'Paid' ? 'paid' : label === 'Unpaid' ? 'open' : 'muted'), label));
 const waiting = ledEntries.filter(e => e.sales_doc_id === x.id && e.status !== 'posted');
-if (waiting.length && owe > 0) st.appendChild(el('span', 'sl-pending', `${money(waiting.reduce((a, e) => a + Number(e.amount), 0), { cents: true })} ${waiting.length > 1 ? waiting.length + ' payments' : waiting[0].kind === 'check_in' ? 'check' : 'cash'} waiting for HCM review`));
+if (waiting.length && owe > 0) st.appendChild(el('span', 'sl-pending', `${money(waiting.reduce((a, e) => a + Number(e.amount), 0), { cents: true })} ${waiting.length > 1 ? waiting.length + ' payments' : waiting[0].kind === 'check_in' ? 'check' : 'cash'} waiting for JC Hansen Capital review`));
 tr.appendChild(st);
 tb.appendChild(tr);
 });
@@ -2499,7 +2499,7 @@ function renderSetupCard() {
     if (i.detail && !isDone) t.appendChild(el('span', 'setup-detail', i.detail));
     if (i.key === 'two_step' && !isDone) { const a = el('a', 'setup-link', 'Go to Security →'); a.href = '#security'; t.appendChild(a); }
     li.appendChild(t);
-    if (!isDone) li.appendChild(el('span', 'ck-tag' + (i.owner === 'hcm' ? ' hcm' : ''), i.owner === 'hcm' ? 'HCM' : 'You'));
+    if (!isDone) li.appendChild(el('span', 'ck-tag' + (i.owner === 'hcm' ? ' hcm' : ''), i.owner === 'hcm' ? 'JC Hansen Capital' : 'You'));
     list.appendChild(li);
   });
   card.hidden = false;
@@ -2700,7 +2700,7 @@ function enableStaffView() {
   STAFF_VIEW = true;
   document.body.classList.add('staff-view');
   document.getElementById('staff-banner').hidden = false;
-  const refuse = () => { throw new Error('Read-only: you’re viewing this client as HCM staff.'); };
+  const refuse = () => { throw new Error('Read-only: you’re viewing this client as JC Hansen Capital staff.'); };
   const from = supabaseClient.from.bind(supabaseClient);
   supabaseClient.from = (t) => { const b = from(t); b.insert = refuse; b.update = refuse; b.upsert = refuse; b.delete = refuse; return b; };
   const sfrom = supabaseClient.storage.from.bind(supabaseClient.storage);
