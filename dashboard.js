@@ -2596,7 +2596,7 @@ document.getElementById('pk-add-btn').addEventListener('click', async () => {
 });
 
 // ---------- Book a call (Calendly inside the portal) ----------
-const CALENDLY = 'https://calendly.com/jorgen-hansencapitalmanagement/30min';
+const CALENDLY = 'https://calendly.com/jchansencapital/30min';
 function openBooking() {
   const dlg = document.getElementById('book-dlg');
   const frame = document.getElementById('book-frame');
