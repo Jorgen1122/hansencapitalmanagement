@@ -1,0 +1,18 @@
+# Security headers for www.jchansencapital.com.
+# Not used by GitHub Pages; takes effect once the site is hosted on Cloudflare Pages.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), interest-cohort=()
+
+/dashboard.html
+  X-Robots-Tag: noindex
+/login.html
+  X-Robots-Tag: noindex
+/reset-password.html
+  X-Robots-Tag: noindex
+/invoice.html
+  X-Robots-Tag: noindex
