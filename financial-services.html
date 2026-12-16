@@ -30,7 +30,11 @@
   "name": "JC Hansen Capital Financial Services LLC",
   "description": "Full-service accounting firm for businesses: bookkeeping, catch-up cleanup, invoicing, financial reporting, tax planning and tax returns.",
   "url": "https://www.jchansencapital.com/financial-services.html",
-  "sameAs": ["https://www.instagram.com/jchansencapital/", "https://www.facebook.com/jchansencapital/", "https://www.linkedin.com/company/jchansencapital/"],
+  "sameAs": [
+    "https://www.instagram.com/jchansencapital/",
+    "https://www.facebook.com/jchansencapital/",
+    "https://www.linkedin.com/company/jchansencapital/"
+  ],
   "logo": "https://www.jchansencapital.com/logo.png",
   "image": "https://www.jchansencapital.com/logo.png",
   "telephone": "+15312079631",
@@ -70,36 +74,30 @@
   },
   "hasOfferCatalog": {
     "@type": "OfferCatalog",
-    "name": "Bookkeeping and Tax Services",
+    "name": "Accounting and Tax Services",
     "itemListElement": [
       {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Bookkeeping & Analytics",
-          "url": "https://www.jchansencapital.com/services.html#bookkeeping"
-        },
-        "priceSpecification": {
-          "@type": "PriceSpecification",
-          "minPrice": 400,
-          "priceCurrency": "USD",
-          "unitText": "month"
+        "@type": "Service",
+        "name": "Bookkeeping & Analytics",
+        "url": "https://www.jchansencapital.com/services.html#bookkeeping",
+        "provider": {
+          "@id": "https://www.jchansencapital.com/financial-services.html#business"
         }
       },
       {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Catch-Up & Cleanup Bookkeeping",
-          "url": "https://www.jchansencapital.com/services.html#catch-up"
+        "@type": "Service",
+        "name": "Catch-Up & Cleanup Bookkeeping",
+        "url": "https://www.jchansencapital.com/services.html#catch-up",
+        "provider": {
+          "@id": "https://www.jchansencapital.com/financial-services.html#business"
         }
       },
       {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Personal and Business Tax Preparation",
-          "url": "https://www.jchansencapital.com/services.html#tax"
+        "@type": "Service",
+        "name": "Individual and Business Tax Preparation",
+        "url": "https://www.jchansencapital.com/services.html#tax",
+        "provider": {
+          "@id": "https://www.jchansencapital.com/financial-services.html#business"
         }
       }
     ]
